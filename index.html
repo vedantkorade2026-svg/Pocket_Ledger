@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>PocketLedger — Student Budget &amp; Expense Tracker</title>
+  <meta name="description" content="A calm, money-focused monthly pocket money tracker built for MIT AOE students." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%231E5C45'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-family='system-ui,sans-serif' font-size='34' font-weight='800' fill='%23FFFFFF'%3E%E2%82%B9%3C/text%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Subtle seasonal Christmas snowflake canvas (toggleable) -->
+  <canvas id="snowCanvas" class="snow-canvas" aria-hidden="true"></canvas>
+
+  <div class="app" id="app">
+    <!-- Light Misty-Sage Sidebar -->
+    <aside class="side" aria-label="Primary navigation">
+      <div class="brand">
+        <span class="logo" aria-hidden="true">₹</span>
+        <div>
+          <b>PocketLedger</b>
+          <span class="brand-sub">MIT AOE · Student Edition</span>
+        </div>
+      </div>
+
+      <nav class="nav" id="nav">
+        <a href="#overview" class="on">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+          <span>Overview</span>
+        </a>
+        <a href="#spending">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg>
+          <span>Categories</span>
+        </a>
+        <a href="#transactions">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="4" cy="6" r="1" fill="currentColor"/><circle cx="4" cy="12" r="1" fill="currentColor"/><circle cx="4" cy="18" r="1" fill="currentColor"/></svg>
+          <span>Transactions</span>
+        </a>
+        <a href="#add">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+          <span>Add expense</span>
+        </a>
+      </nav>
+
+      <div class="side-section">
+        <p class="side-label">Category snapshot</p>
+        <div class="side-cats" id="sideCats"></div>
+      </div>
+
+      <div class="safe-card">
+        <span class="safe-label">Safe to spend today</span>
+        <b class="safe-value" id="safeToday">₹0</b>
+        <small id="safeNote">Based on days left</small>
+      </div>
+
+      <div class="profile-box">
+        <span class="avatar" id="av" aria-hidden="true">S</span>
+        <div class="profile-meta">
+          <b id="meName">Student</b>
+          <small>Local demo · No login</small>
+        </div>
+        <button class="icon-btn-sm" id="editNameBtn" type="button" aria-label="Change display name" title="Change display name">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="main">
+      <header class="head">
+        <div>
+          <div class="head-eyebrow">
+            <span class="season-pill" id="seasonPill">
+              <span class="holly-dot" aria-hidden="true"></span>
+              December Ledger · Holiday Edition
+            </span>
+          </div>
+          <h1 id="hello">Monthly Pocket Money</h1>
+          <p id="today"></p>
+        </div>
+
+        <div class="tools">
+          <button class="ghost" id="snowToggle" type="button" aria-pressed="true" title="Toggle Christmas snowfall">
+            <span class="snow-glyph" aria-hidden="true">❄</span>
+            <span class="tool-text" id="snowLabel">Snow on</span>
+          </button>
+          <button class="ghost" id="themeToggle" type="button" aria-label="Switch light or dark theme" title="Switch light or dark theme">
+            <svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+            <svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          </button>
+          <button class="ghost" id="resetBtn" type="button" title="Restore sample student expenses">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+            <span class="tool-text">Reset</span>
+          </button>
+          <button class="primary sm" id="jump" type="button">+ Add expense</button>
+        </div>
+      </header>
+
+      <!-- 1. Monthly Budget Summary -->
+      <section class="hero" id="overview" data-s="ok" aria-labelledby="leftLabel">
+        <div class="hero-main">
+          <div class="hero-top-row">
+            <p class="hero-label" id="leftLabel">Left to spend this month</p>
+            <span class="hero-status" id="heroStatus">On track</span>
+          </div>
+
+          <p class="hero-num" id="left" aria-live="polite">₹0</p>
+          <p class="mood" id="mood">Loading your monthly summary...</p>
+
+          <!-- Main Plain-CSS Progress Bar -->
+          <div class="bar big" role="progressbar" id="heroBar" aria-label="Monthly budget used" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <span class="fill" id="heroFill"></span>
+            <span class="threshold-tick" style="left:60%" title="60% Watch threshold"></span>
+            <span class="threshold-tick" style="left:85%" title="85% Critical threshold"></span>
+          </div>
+          <div class="bar-labels">
+            <span>Spent <b id="spent">₹0</b></span>
+            <span class="budget-inline">
+              Budget <b id="budget">₹6,000</b>
+              <button type="button" class="budget-edit-btn" id="editBudgetBtn" aria-label="Edit monthly budget" title="Edit monthly budget">Edit</button>
+            </span>
+          </div>
+
+          <!-- Inline Monthly Budget Editor -->
+          <form class="budget-form" id="budgetForm" hidden>
+            <label for="budgetInput" class="sr-only">Monthly budget in rupees</label>
+            <input id="budgetInput" type="number" min="1000" max="100000" step="100" placeholder="e.g. 6000" required />
+            <button type="submit" class="mini-save">Save budget</button>
+            <button type="button" class="mini-cancel" id="cancelBudgetBtn">Cancel</button>
+          </form>
+
+          <div class="hero-stats">
+            <div>
+              <b id="perDay">₹0</b>
+              <span id="perDayNote">safe daily spend</span>
+            </div>
+            <div>
+              <b id="daysLeft">0</b>
+              <span>days left this month</span>
+            </div>
+            <div>
+              <b id="count">0</b>
+              <span>expenses logged</span>
+            </div>
+            <div>
+              <b id="avgSpend">₹0</b>
+              <span>avg per expense</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Seamless Pure-CSS Conic-Gradient Ring (masked hole, zero seam) -->
+        <div class="ring-wrap">
+          <div class="ring" id="ring" role="img" aria-label="Budget used">
+            <div class="ring-center">
+              <b id="used">0%</b>
+              <span>of budget used</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Subtle Segmented Allocation Strip (Pure CSS shapes) -->
+      <section class="alloc-card" aria-label="Monthly budget allocation breakdown">
+        <div class="alloc-head">
+          <span class="alloc-title">Pocket money allocation</span>
+          <span class="alloc-cue" id="allocHover">Hover a segment to inspect · click to filter</span>
+        </div>
+        <div class="alloc-bar" id="allocBar"></div>
+        <div class="alloc-legend" id="allocLegend"></div>
+      </section>
+
+      <!-- 2. Category Breakdown -->
+      <section id="spending" aria-labelledby="spH">
+        <div class="sec-h">
+          <div>
+            <h2 id="spH">Spending by category</h2>
+            <p>Clear monthly limits with sage, ochre, and brick cues. Tap any card to filter.</p>
+          </div>
+          <div class="cue-legend" aria-label="Spending status color cues">
+            <span><i class="dot ok"></i>Under 60%</span>
+            <span><i class="dot warn"></i>60–84%</span>
+            <span><i class="dot bad"></i>85%+</span>
+          </div>
+        </div>
+        <div class="cats" id="cats"></div>
+      </section>
+
+      <!-- 3 & 4. Transactions + Add Expense Split -->
+      <div class="split">
+        <!-- 3. Recent Expenses + Filter -->
+        <section class="card list-card" id="transactions" aria-labelledby="listH">
+          <div class="sec-h list-head">
+            <div>
+              <h2 id="listH">Recent expenses</h2>
+              <p class="shown" id="shown" aria-live="polite"></p>
+            </div>
+            <div class="list-controls">
+              <div class="search-box">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                <input class="search" id="search" type="search" placeholder="Search spends..." aria-label="Search expenses" />
+              </div>
+              <button type="button" class="sort-btn" id="sortBtn" title="Toggle sort order">
+                <span id="sortLabel">Newest</span>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 16 4 4 4-4"/><path d="M7 20V4"/><path d="m21 8-4-4-4 4"/><path d="M17 4v16"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="chips" id="chips" role="group" aria-label="Filter by category"></div>
+
+          <div class="th" aria-hidden="true">
+            <span></span>
+            <span>Expense</span>
+            <span>Category</span>
+            <span>Date</span>
+            <span class="r">Amount</span>
+            <span></span>
+          </div>
+
+          <ul class="list" id="list"></ul>
+        </section>
+
+        <!-- 4. Add Expense Form -->
+        <section class="card form-card" id="add" aria-labelledby="addH">
+          <div class="form-head">
+            <h2 id="addH">Add expense</h2>
+            <kbd class="kbd-hint" title="Keyboard shortcut">N</kbd>
+          </div>
+          <p class="hint">Tap a quick daily spend or enter details below. Watch the bars react right away.</p>
+
+          <div class="quick" id="quick"></div>
+
+          <form id="form" novalidate>
+            <div class="field">
+              <span class="lbl">Category</span>
+              <div class="cat-picker" id="catPicker" role="radiogroup" aria-label="Choose category"></div>
+              <input type="hidden" id="cat" value="Food" />
+            </div>
+
+            <label class="field">
+              <span class="lbl">What did you buy?</span>
+              <input id="title" maxlength="40" placeholder="e.g. Canteen lunch" autocomplete="off" />
+              <small class="err" id="titleErr"></small>
+            </label>
+
+            <div class="form-row">
+              <label class="field">
+                <span class="lbl">Amount (₹)</span>
+                <div class="prefix-wrap">
+                  <span class="prefix" aria-hidden="true">₹</span>
+                  <input id="amount" type="number" inputmode="decimal" min="1" step="1" placeholder="80" />
+                </div>
+                <small class="err" id="amountErr"></small>
+              </label>
+
+              <label class="field">
+                <span class="lbl">Date</span>
+                <input id="date" type="date" />
+              </label>
+            </div>
+
+            <!-- Live Impact Preview before submitting -->
+            <div class="preview" id="preview" aria-live="polite">
+              <i class="dot" id="previewDot" aria-hidden="true"></i>
+              <span id="previewText">Enter an amount to preview its effect on your limit.</span>
+            </div>
+
+            <button class="primary" id="addBtn" type="submit">Add expense</button>
+          </form>
+        </section>
+      </div>
+
+      <footer class="foot">
+        PocketLedger · Fictional sample data saved in your browser (localStorage). No login, no bank links, no backend required.
+      </footer>
+    </main>
+  </div>
+
+  <!-- Toast with Undo + countdown progress bar -->
+  <div class="toast" id="toast" role="status" aria-live="polite">
+    <span class="toast-msg" id="toastMsg"></span>
+    <button type="button" class="toast-undo" id="toastUndo" hidden>Undo</button>
+    <span class="toast-bar" id="toastBar" aria-hidden="true"></span>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
